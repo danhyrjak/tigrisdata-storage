@@ -88,6 +88,24 @@ export function createTigrisClient(
     );
   }
 
+  client.middlewareStack.add(
+    (next) => async (args) => {
+      const req = args.request as HttpRequest;
+      if (
+        typeof req.headers['If-Match'] === 'string' ||
+        typeof req.headers['If-None-Match'] === 'string'
+      ) {
+        req.headers[TigrisHeaders.CONSISTENT] = 'true';
+      }
+      return next(args);
+    },
+    {
+      name: 'x-Tigris-Consistent-Middleware',
+      step: 'build',
+      override: true,
+    }
+  );
+
   if (!client) {
     return { error: new Error('Unable to create Tigris client') };
   }

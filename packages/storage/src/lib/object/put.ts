@@ -5,7 +5,6 @@ import { config } from '../config';
 import { createTigrisClient } from '../tigris-client';
 import type { TigrisStorageConfig, TigrisStorageResponse } from '../types';
 import { addRandomSuffix } from '../utils';
-import { head } from './head';
 
 export type PutOnUploadProgress = ({
   loaded,
@@ -55,15 +54,6 @@ export async function put(
 
   const allowOverwrite = options?.allowOverwrite ?? true;
 
-  if (!allowOverwrite) {
-    const headResult = await head(path, { config: options?.config });
-    if (headResult !== undefined && headResult.data !== undefined) {
-      return {
-        error: new Error('File already exists'),
-      };
-    }
-  }
-
   const contentDisposition =
     options && options.contentDisposition
       ? options.contentDisposition === 'attachment'
@@ -83,6 +73,7 @@ export async function put(
       ContentType: options?.contentType ?? undefined,
       ContentDisposition: contentDisposition,
       ACL: access,
+      IfNoneMatch: !allowOverwrite ? '*': undefined 
     },
     partSize: options?.multipart ? 1024 * 1024 * 5 : 0,
     leavePartsOnError: options?.multipart ? false : true,
@@ -113,6 +104,26 @@ export async function put(
   try {
     await upload.done();
   } catch (error) {
+    console.error("error in S3 Upload");
+    
+    if(error instanceof Error){
+      console.log("is instance of Error");
+      console.log("NAME:\n", error.name);
+      console.log("MESSAGE:\n", error.message);
+      const metadata = (error as any)["$metadata"];
+      if(metadata){
+        console.log("METADATA:\n", metadata);
+      }
+    }else{
+      console.log("not instance of Error");
+      console.log(error);
+    }
+
+    
+//    error
+
+    //new Error('File already exists')
+    
     return {
       error:
         (error as { Code?: string }).Code === 'AccessDenied'

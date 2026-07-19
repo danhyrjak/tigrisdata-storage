@@ -130,6 +130,8 @@ async function uploadSingle(
       xhr.addEventListener('load', () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           resolve();
+        } else if(xhr.status === 412){
+          reject(new Error("File already exists"));
         } else {
           reject(new Error(`Upload failed with status: ${xhr.status}`));
         }
@@ -145,6 +147,10 @@ async function uploadSingle(
 
       if (options?.contentType || data.type) {
         xhr.setRequestHeader('Content-Type', options?.contentType ?? data.type);
+      }
+      if(options?.allowOverwrite === false){
+        xhr.setRequestHeader('If-None-Match', '*')
+        xhr.setRequestHeader('X-Tigris-Consistent', 'true');
       }
 
       // Send data
